@@ -1,0 +1,43 @@
+A configurable feed-forward Multi-Layer Perceptron (MLP) for classification maps an input feature vector through a variable number of hidden layers (num_hidden_layers) of variable width (hidden_dim), followed by a classification output layer:
+
+    Hidden layers: Each hidden layer applies an affine transformation (linear projection plus bias) followed by a ReLU activation to introduce non-linearity. Standard weight initialization options include He (Kaiming) initialization for ReLU layers or Xavier (Glorot) initialization, with biases typically set to zero.
+
+    Output layer: A final affine transformation maps the last hidden representation to class scores, followed by a Softmax activation to produce class probabilities.
+
+    Training loop: Loss is computed via categorical cross-entropy (explicitly bypassing the fused raw-logits log-sum-exp formulation), gradients are propagated backward via backpropagation using the chain rule, and weights are updated via gradient descent scaled by the learning rate across iterations.
+
+
+====
+
+Feature Extraction:
+
+Primary Instruction categories for feature extraction:
+
+| Category | Included mnemonics |
+|---|---|
+| Arithmetic | `ADD`, `ADC`, `SUB`, `SBB`, `MUL`, `IMUL`, `DIV`, `IDIV`, `INC`, `DEC`, `NEG`, `IMUL` |
+| Logical | `AND`, `OR`, `XOR`, `NOT`, `SHL`, `SHR`, `SAR`, `SAL`, `ROL`, `ROR`, `RCL`, `RCR` |
+| Comparison | `CMP`, `TEST`, `COMISS`, `UCOMISS`, `COMISD`, `UCOMISD` |
+| Data movement | `MOV`, `MOVZX`, `MOVSX`, `MOVSXD`, `LEA`, `XCHG`, `CMOV*`, `SET*` |
+| Stack | `PUSH`, `POP`, `ENTER`, `LEAVE`, `PUSHA`, `POPA` |
+| Branch | Conditional and unconditional jump instructions, such as `JMP`, `JE`, `JNE`, `JZ`, `JNZ`, `JG`, `JL`, `JA`, `JB`, and loop instructions |
+| Call | `CALL` |
+| Return | `RET`, `RETF`, `IRET` variants |
+| Other | Any instruction not covered above |
+
+B. Memory-access detection
+Count an instruction as an explicit memory access when its operands contain an Intel-style memory expression ([...]) or an AT&T-style memory expression (for example, (%rax)).
+This is deliberately an explicit operand-based definition.
+It does not attempt to count implicit stack accesses made by CALL, RET, PUSH, or POP. Those instructions are already represented by their own categories.
+
+
+| Feature family | Features |
+|---|---|
+| Size | `total_instructions`, `total_code_bytes` |
+| Structure | `basic_block_count` |
+| Primary categories | One absolute count for each of the nine categories |
+| Memory | `memory_access_count` |
+| Individual mnemonics | One absolute count per vocabulary entry |
+| Relative frequencies | Each category count, memory-access count, and mnemonic count divided by `total_instructions` |
+
+
